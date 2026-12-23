@@ -1,0 +1,59 @@
+server:
+  # 后端端口，前端 EventSource 连 http://localhost:8081
+  # 注意：8080 被系统进程 ApplicationWebServer 占用，这里改用 8081，避免启动冲突
+  port: 8081
+
+spring:
+  application:
+    name: agri-ticket
+  # 让 Spring MVC 对 LocalDateTime 等时间类型按 ISO 格式输出，避免序列化报错
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    serialization:
+      write-dates-as-timestamps: false
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 3s
+
+  ai:
+    model:
+      # 只手动创建 ChatClient，其余模型不装配，避免未用的模型提前强校验 key
+      chat: none
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+
+  # 数据源：Spring Boot 看到这几行会自动创建 HikariCP 连接池
+  # 数据库连接支持环境变量覆盖，不在仓库中保存真实密码
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${MYSQL_URL:jdbc:mysql://localhost:3306/agri_ticket?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:}
+
+# MyBatis-Plus 配置
+mybatis-plus:
+  configuration:
+    # 开启驼峰映射：表字段 real_name 自动对应 Java 属性 realName
+    map-underscore-to-camel-case: true
+    # SQL 走 SLF4J，只有调整日志级别到 DEBUG 时才输出，避免默认打印敏感参数
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+app:
+  jwt:
+    # 必须通过 JWT_SECRET 注入至少 32 字节的随机密钥
+    secret: ${JWT_SECRET:}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:120}
+  ai:
+    api-key: ${DASHSCOPE_API_KEY:}
+    # 默认 completions-path 为 /v1/chat/completions，拼接后正好是 DashScope 兼容端点
+    base-url: ${DASHSCOPE_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode}
+    model: ${DASHSCOPE_MODEL:qwen-plus}
